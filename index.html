@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bone Quest: Puppy Adventure</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700&display=swap');
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #2c1810;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    
+    .game-container {
+      background: #87ceeb;
+      border-radius: 0;
+      box-shadow: 0 0 0 8px #000, 0 20px 60px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      position: relative;
+      border: 8px solid #8b6f47;
+    }
+    
+    .game-header {
+      background: rgba(139, 111, 71, 0.9);
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Fredoka', sans-serif;
+      color: #fff5e6;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+    
+    .score-display {
+      font-size: 24px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .timer-display {
+      font-size: 28px;
+      font-weight: 700;
+      background: rgba(255, 107, 107, 0.3);
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 2px solid #ff6b6b;
+      animation: pulse 1s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    .game-canvas {
+      width: 800px;
+      height: 600px;
+      position: relative;
+      background: 
+        repeating-linear-gradient(0deg, #a8d8ff 0px, #a8d8ff 2px, #87ceeb 2px, #87ceeb 4px),
+        linear-gradient(180deg, #87ceeb 0%, #87ceeb 30%, #7bc043 70%, #6ba832 100%);
+      overflow: hidden;
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    
+    .cloud {
+      position: absolute;
+      width: 64px;
+      height: 48px;
+      animation: float 4s ease-in-out infinite;
+      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.1));
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.05); }
+    }
+    
+    .platform {
+      position: absolute;
+      background: linear-gradient(180deg, #8b7355 0%, #6b5a43 100%);
+      border-radius: 8px;
+      box-shadow: 0 4px 0 #5a4a35, 0 8px 20px rgba(0, 0, 0, 0.3);
+      border: 3px solid #a0826d;
+    }
+    
+    .platform::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: linear-gradient(90deg, transparent 0%, #7bc043 20%, #7bc043 80%, transparent 100%);
+      border-radius: 8px 8px 0 0;
+    }
+    
+    .player {
+      position: absolute;
+      width: 32px;
+      height: 48px;
+      transition: transform 0.1s;
+      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.5));
+      animation: playerIdle 2s ease-in-out infinite;
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    
+    @keyframes playerIdle {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(2deg); }
+    }
+    
+    .player.jumping {
+      animation: playerJump 0.5s ease-out;
+    }
+    
+    @keyframes playerJump {
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      50% { transform: translateY(-20px) rotate(-10deg) scale(1.1); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+    
+    .player.slowed {
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3)) brightness(0.7);
+    }
+    
+    .collectible {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      animation: collectibleBounce 1.5s ease-in-out infinite;
+      cursor: pointer;
+      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.5));
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    
+    @keyframes collectibleBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      50% { transform: translateY(-8px) rotate(5deg) scale(1.1); }
+    }
+    
+    .collectible.collected {
+      animation: collectAnimation 0.5s ease-out forwards;
+    }
+    
+    @keyframes collectAnimation {
+      0% { transform: scale(1) translateY(0); opacity: 1; }
+      50% { transform: scale(1.5) translateY(-20px); opacity: 1; }
+      100% { transform: scale(0) translateY(-40px); opacity: 0; }
+    }
+    
+    .hazard {
+      position: absolute;
+      width: 48px;
+      height: 32px;
+      animation: hazardDrift 8s linear infinite;
+      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.3));
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+    }
+    
+    @keyframes hazardDrift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(800px); }
+    }
+    
+    .score-popup {
+      position: absolute;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 24px;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+      animation: scorePopup 1s ease-out forwards;
+      pointer-events: none;
+      z-index: 1000;
+    }
+    
+    @keyframes scorePopup {
+      0% { transform: translateY(0) scale(0); opacity: 0; }
+      20% { transform: translateY(-10px) scale(1.2); opacity: 1; }
+      100% { transform: translateY(-60px) scale(0.8); opacity: 0; }
+    }
+    
+    .modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(139, 111, 71, 0.98);
+      padding: 40px 60px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      font-family: 'Fredoka', sans-serif;
+      color: #fff5e6;
+      z-index: 2000;
+      border: 6px solid #8b6f47;
+      animation: modalAppear 0.3s ease-out;
+    }
+    
+    @keyframes modalAppear {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    
+    .modal h2 {
+      font-size: 48px;
+      margin-bottom: 20px;
+      color: #ffd700;
+      text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+    }
+    
+    .modal p {
+      font-size: 24px;
+      margin: 10px 0;
+    }
+    
+    .modal button {
+      margin-top: 30px;
+      padding: 15px 40px;
+      font-size: 24px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      background: linear-gradient(180deg, #7bc043 0%, #5a9032 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #3d6020, 0 8px 20px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s;
+    }
+    
+    .modal button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #3d6020, 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+    
+    .modal button:active {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 #3d6020, 0 6px 15px rgba(0, 0, 0, 0.3);
+    }
+    
+    .instructions {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 15px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      max-width: 300px;
+      font-family: 'Nunito', sans-serif;
+    }
+    
+    .instructions strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #8b6f47;
+      font-size: 16px;
+    }
+    
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden SVG definitions for pixel art -->
+  <svg style="display: none;">
+    <defs>
+      <!-- Player character - Brown Dog -->
+      <g id="player-sprite">
+        <!-- Head -->
+        <rect x="4" y="0" width="8" height="4" fill="#8b4513"/>
+        <rect x="2" y="4" width="12" height="6" fill="#a0522d"/>
+        <!-- Eyes -->
+        <rect x="4" y="6" width="2" height="2" fill="#000"/>
+        <rect x="10" y="6" width="2" height="2" fill="#000"/>
+        <!-- Nose -->
+        <rect x="7" y="8" width="2" height="2" fill="#654321"/>
+        <!-- Ears -->
+        <rect x="2" y="0" width="2" height="4" fill="#654321"/>
+        <rect x="12" y="0" width="2" height="4" fill="#654321"/>
+        <!-- Body -->
+        <rect x="2" y="10" width="12" height="8" fill="#8b4513"/>
+        <rect x="4" y="12" width="8" height="4" fill="#a0522d"/>
+        <!-- Legs -->
+        <rect x="3" y="18" width="3" height="8" fill="#654321"/>
+        <rect x="10" y="18" width="3" height="8" fill="#654321"/>
+        <!-- Paws -->
+        <rect x="2" y="26" width="4" height="3" fill="#8b4513"/>
+        <rect x="9" y="26" width="4" height="3" fill="#8b4513"/>
+        <!-- Tail -->
+        <rect x="13" y="12" width="3" height="2" fill="#654321"/>
+        <rect x="14" y="10" width="2" height="2" fill="#654321"/>
+      </g>
+      
+      <!-- Bone -->
+      <g id="bone-sprite">
+        <rect x="0" y="6" width="4" height="4" fill="#f5deb3"/>
+        <rect x="4" y="7" width="8" height="2" fill="#f5deb3"/>
+        <rect x="12" y="6" width="4" height="4" fill="#f5deb3"/>
+        <rect x="1" y="5" width="2" height="2" fill="#fff"/>
+        <rect x="1" y="10" width="2" height="2" fill="#fff"/>
+        <rect x="13" y="5" width="2" height="2" fill="#fff"/>
+        <rect x="13" y="10" width="2" height="2" fill="#fff"/>
+      </g>
+      
+      <!-- Big Bone (rare) -->
+      <g id="big-bone-sprite">
+        <rect x="0" y="8" width="6" height="6" fill="#f5deb3"/>
+        <rect x="6" y="10" width="12" height="2" fill="#f5deb3"/>
+        <rect x="18" y="8" width="6" height="6" fill="#f5deb3"/>
+        <rect x="1" y="6" width="4" height="2" fill="#fff"/>
+        <rect x="1" y="14" width="4" height="2" fill="#fff"/>
+        <rect x="19" y="6" width="4" height="2" fill="#fff"/>
+        <rect x="19" y="14" width="4" height="2" fill="#fff"/>
+        <rect x="8" y="9" width="8" height="1" fill="#daa520"/>
+      </g>
+      
+      <!-- Cloud hazard -->
+      <g id="cloud-sprite">
+        <rect x="8" y="4" width="8" height="4" fill="#e0e0e0"/>
+        <rect x="4" y="8" width="16" height="8" fill="#f0f0f0"/>
+        <rect x="0" y="12" width="24" height="8" fill="#f5f5f5"/>
+        <rect x="20" y="8" width="8" height="4" fill="#e0e0e0"/>
+        <rect x="6" y="14" width="4" height="2" fill="#d0d0d0"/>
+        <rect x="14" y="14" width="4" height="2" fill="#d0d0d0"/>
+      </g>
+    </defs>
+  </svg>
+  
+  <div class="game-container">
+    <div class="game-header">
+      <div class="score-display">
+        <span>🏆 Top: <span id="topScore">0</span></span>
+        <span style="margin-left: 20px;">⭐ Score: <span id="currentScore">0</span></span>
+      </div>
+      <div class="timer-display">⏱ <span id="timer">60</span>s</div>
+    </div>
+    
+    <div class="game-canvas" id="gameCanvas">
+      <!-- Game elements will be dynamically added here -->
+    </div>
+    
+    <div class="instructions">
+      <strong>Controls:</strong>
+      ← → Move | ↑ Jump | ↓+Jump Drop<br>
+      Collect all 🦴 bones to win!
+    </div>
+  </div>
+
+  <script>
+    // Game configuration
+    const config = {
+      canvasWidth: 800,
+      canvasHeight: 600,
+      gravity: 0.8,
+      jumpStrength: -15,
+      moveSpeed: 5,
+      playerSize: { width: 32, height: 48 },
+      timer: 60,
+      bonesRequired: 10,
+      hazardSpeed: 1.5,
+      spawnDelay: 2000
+    };
+
+    // Game state
+    let gameState = {
+      score: 0,
+      topScore: parseInt(localStorage.getItem('cozyQuestTopScore') || '0'),
+      timer: config.timer,
+      bonesCollected: 0,
+      bonesRequired: config.bonesRequired,
+      isPaused: false,
+      gameOver: false,
+      level: 1,
+      player: {
+        x: 100,
+        y: 400,
+        vx: 0,
+        vy: 0,
+        isJumping: false,
+        isSlowed: false,
+        speedMultiplier: 1
+      },
+      keys: {},
+      collectibles: [],
+      hazards: []
+    };
+
+    // DOM elements
+    const canvas = document.getElementById('gameCanvas');
+    const timerDisplay = document.getElementById('timer');
+    const scoreDisplay = document.getElementById('currentScore');
+    const topScoreDisplay = document.getElementById('topScore');
+
+    // Platform positions
+    const platforms = [
+      { x: 0, y: 550, width: 800, height: 50 },      // Ground
+      { x: 150, y: 400, width: 200, height: 30 },    // Left middle
+      { x: 450, y: 400, width: 200, height: 30 },    // Right middle
+      { x: 300, y: 250, width: 200, height: 30 }     // Top middle
+    ];
+
+    // Initialize game
+    function init() {
+      topScoreDisplay.textContent = gameState.topScore;
+      createPlatforms();
+      createPlayer();
+      createDecorativeClouds();
+      spawnCollectibles();
+      spawnHazards();
+      startTimer();
+      startBoneRespawnTimer();
+      gameLoop();
+    }
+
+    function createPlatforms() {
+      platforms.forEach(platform => {
+        const platformEl = document.createElement('div');
+        platformEl.className = 'platform';
+        platformEl.style.left = platform.x + 'px';
+        platformEl.style.top = platform.y + 'px';
+        platformEl.style.width = platform.width + 'px';
+        platformEl.style.height = platform.height + 'px';
+        canvas.appendChild(platformEl);
+      });
+    }
+
+    function createPlayer() {
+      const playerEl = document.createElement('div');
+      playerEl.className = 'player';
+      playerEl.id = 'player';
+      playerEl.innerHTML = '<svg width="32" height="48" viewBox="0 0 16 32"><use href="#player-sprite"/></svg>';
+      playerEl.style.left = gameState.player.x + 'px';
+      playerEl.style.top = gameState.player.y + 'px';
+      canvas.appendChild(playerEl);
+    }
+
+    function createDecorativeClouds() {
+      // Add decorative background clouds
+      const bgClouds = [
+        { x: 50, y: 50 },
+        { x: 250, y: 80 },
+        { x: 500, y: 40 },
+        { x: 650, y: 100 }
+      ];
+      
+      bgClouds.forEach((cloud, i) => {
+        const cloudEl = document.createElement('div');
+        cloudEl.className = 'cloud';
+        cloudEl.innerHTML = '<svg width="64" height="48" viewBox="0 0 28 20"><use href="#cloud-sprite"/></svg>';
+        cloudEl.style.left = cloud.x + 'px';
+        cloudEl.style.top = cloud.y + 'px';
+        cloudEl.style.opacity = '0.3';
+        cloudEl.style.animationDelay = (i * 0.5) + 's';
+        canvas.appendChild(cloudEl);
+      });
+    }
+
+    function spawnCollectibles() {
+      const types = [
+        { sprite: 'bone-sprite', points: 100, type: 'bone', count: gameState.bonesRequired },
+        { sprite: 'big-bone-sprite', points: 500, type: 'bigbone', count: 2 }
+      ];
+
+      types.forEach(collectibleType => {
+        for (let i = 0; i < collectibleType.count; i++) {
+          const platform = platforms[Math.floor(Math.random() * platforms.length)];
+          const x = platform.x + Math.random() * (platform.width - 40);
+          const y = platform.y - 50;
+
+          const collectible = {
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 2, // Random horizontal velocity
+            vy: 0,
+            sprite: collectibleType.sprite,
+            points: collectibleType.points,
+            type: collectibleType.type,
+            id: Date.now() + Math.random(),
+            onGround: false
+          };
+
+          gameState.collectibles.push(collectible);
+
+          const collectibleEl = document.createElement('div');
+          collectibleEl.className = 'collectible';
+          collectibleEl.id = 'collectible-' + collectible.id;
+          
+          if (collectibleType.type === 'bigbone') {
+            collectibleEl.innerHTML = `<svg width="36" height="24" viewBox="0 0 24 20"><use href="#${collectible.sprite}"/></svg>`;
+          } else {
+            collectibleEl.innerHTML = `<svg width="24" height="24" viewBox="0 0 16 16"><use href="#${collectible.sprite}"/></svg>`;
+          }
+          
+          collectibleEl.style.left = x + 'px';
+          collectibleEl.style.top = y + 'px';
+          canvas.appendChild(collectibleEl);
+        }
+      });
+    }
+
+    function spawnHazards() {
+      setInterval(() => {
+        if (gameState.isPaused || gameState.gameOver) return;
+
+        const y = 100 + Math.random() * 150;
+        const hazard = {
+          x: -50,
+          y,
+          id: Date.now() + Math.random()
+        };
+
+        gameState.hazards.push(hazard);
+
+        const hazardEl = document.createElement('div');
+        hazardEl.className = 'hazard';
+        hazardEl.id = 'hazard-' + hazard.id;
+        hazardEl.innerHTML = '<svg width="48" height="32" viewBox="0 0 28 20"><use href="#cloud-sprite"/></svg>';
+        hazardEl.style.left = hazard.x + 'px';
+        hazardEl.style.top = hazard.y + 'px';
+        canvas.appendChild(hazardEl);
+
+        // Remove after animation
+        setTimeout(() => {
+          const el = document.getElementById('hazard-' + hazard.id);
+          if (el) el.remove();
+          gameState.hazards = gameState.hazards.filter(h => h.id !== hazard.id);
+        }, 8000);
+      }, 3000);
+    }
+
+    function startTimer() {
+      const timerInterval = setInterval(() => {
+        if (gameState.isPaused || gameState.gameOver) return;
+
+        gameState.timer--;
+        timerDisplay.textContent = gameState.timer;
+
+        if (gameState.timer <= 0) {
+          clearInterval(timerInterval);
+          endGame(false);
+        }
+      }, 1000);
+    }
+
+    function startBoneRespawnTimer() {
+      setInterval(() => {
+        if (gameState.isPaused || gameState.gameOver) return;
+        
+        // Remove all existing bones
+        gameState.collectibles.forEach(collectible => {
+          const el = document.getElementById('collectible-' + collectible.id);
+          if (el) el.remove();
+        });
+        
+        // Clear collectibles array
+        gameState.collectibles = [];
+        
+        // Respawn new bones
+        spawnCollectibles();
+      }, 15000); // Every 15 seconds
+    }
+
+    function gameLoop() {
+      if (!gameState.isPaused && !gameState.gameOver) {
+        updatePlayer();
+        updateCollectibles();
+        updateHazards();
+        checkCollisions();
+      }
+      requestAnimationFrame(gameLoop);
+    }
+
+    function updatePlayer() {
+      const player = gameState.player;
+      const speedMultiplier = player.isSlowed ? 0.5 : player.speedMultiplier;
+
+      // Horizontal movement
+      if (gameState.keys['ArrowLeft']) {
+        player.vx = -config.moveSpeed * speedMultiplier;
+      } else if (gameState.keys['ArrowRight']) {
+        player.vx = config.moveSpeed * speedMultiplier;
+      } else {
+        player.vx *= 0.8; // Friction
+      }
+
+      // Jumping
+      if (gameState.keys['ArrowUp'] && !player.isJumping) {
+        player.vy = config.jumpStrength;
+        player.isJumping = true;
+        document.getElementById('player').classList.add('jumping');
+        setTimeout(() => {
+          document.getElementById('player').classList.remove('jumping');
+        }, 500);
+      }
+
+      // Gravity
+      player.vy += config.gravity;
+
+      // Update position
+      player.x += player.vx;
+      player.y += player.vy;
+
+      // Boundary checks
+      player.x = Math.max(0, Math.min(config.canvasWidth - config.playerSize.width, player.x));
+
+      // Platform collision
+      let onPlatform = false;
+      platforms.forEach(platform => {
+        if (
+          player.x + config.playerSize.width > platform.x &&
+          player.x < platform.x + platform.width &&
+          player.y + config.playerSize.height >= platform.y &&
+          player.y + config.playerSize.height <= platform.y + platform.height &&
+          player.vy >= 0
+        ) {
+          player.y = platform.y - config.playerSize.height;
+          player.vy = 0;
+          player.isJumping = false;
+          onPlatform = true;
+        }
+      });
+
+      // Update DOM
+      const playerEl = document.getElementById('player');
+      playerEl.style.left = player.x + 'px';
+      playerEl.style.top = player.y + 'px';
+      playerEl.style.transform = player.vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+    }
+
+    function updateHazards() {
+      gameState.hazards.forEach(hazard => {
+        hazard.x += config.hazardSpeed * gameState.level * 0.5;
+      });
+    }
+
+    function updateCollectibles() {
+      gameState.collectibles.forEach(collectible => {
+        // Apply gravity
+        collectible.vy += config.gravity * 0.5;
+        
+        // Update position
+        collectible.x += collectible.vx;
+        collectible.y += collectible.vy;
+        
+        // Bounce off walls
+        if (collectible.x < 0 || collectible.x > config.canvasWidth - 30) {
+          collectible.vx *= -1;
+          collectible.x = Math.max(0, Math.min(config.canvasWidth - 30, collectible.x));
+        }
+        
+        // Check platform collisions
+        collectible.onGround = false;
+        platforms.forEach(platform => {
+          if (
+            collectible.x + 24 > platform.x &&
+            collectible.x < platform.x + platform.width &&
+            collectible.y + 24 >= platform.y &&
+            collectible.y + 24 <= platform.y + platform.height &&
+            collectible.vy >= 0
+          ) {
+            collectible.y = platform.y - 24;
+            collectible.vy = 0;
+            collectible.onGround = true;
+            
+            // Add some friction
+            collectible.vx *= 0.95;
+            
+            // Occasionally change direction when on ground
+            if (Math.random() < 0.02) {
+              collectible.vx = (Math.random() - 0.5) * 3;
+            }
+          }
+        });
+        
+        // Update DOM
+        const el = document.getElementById('collectible-' + collectible.id);
+        if (el) {
+          el.style.left = collectible.x + 'px';
+          el.style.top = collectible.y + 'px';
+        }
+      });
+    }
+
+    function checkCollisions() {
+      const player = gameState.player;
+
+      // Check collectible collisions
+      gameState.collectibles.forEach(collectible => {
+        if (
+          player.x + config.playerSize.width > collectible.x &&
+          player.x < collectible.x + 24 &&
+          player.y + config.playerSize.height > collectible.y &&
+          player.y < collectible.y + 24
+        ) {
+          collectCollectible(collectible);
+        }
+      });
+
+      // Check hazard collisions
+      gameState.hazards.forEach(hazard => {
+        if (
+          player.x + config.playerSize.width > hazard.x &&
+          player.x < hazard.x + 48 &&
+          player.y + config.playerSize.height > hazard.y &&
+          player.y < hazard.y + 32 &&
+          !player.isSlowed
+        ) {
+          player.isSlowed = true;
+          document.getElementById('player').classList.add('slowed');
+          setTimeout(() => {
+            player.isSlowed = false;
+            document.getElementById('player').classList.remove('slowed');
+          }, 1000);
+        }
+      });
+    }
+
+    function collectCollectible(collectible) {
+      const el = document.getElementById('collectible-' + collectible.id);
+      if (!el) return;
+
+      el.classList.add('collected');
+      
+      let points = collectible.points;
+
+      gameState.score += points;
+      scoreDisplay.textContent = gameState.score;
+
+      if (collectible.type === 'bone') {
+        gameState.bonesCollected++;
+        if (gameState.bonesCollected >= gameState.bonesRequired) {
+          setTimeout(() => endGame(true), 500);
+        }
+      } else if (collectible.type === 'bigbone') {
+        // Big bone gives temporary speed boost
+        gameState.player.speedMultiplier = 1.5;
+        setTimeout(() => {
+          gameState.player.speedMultiplier = 1;
+        }, 3000);
+      }
+
+      // Show score popup
+      showScorePopup(collectible.x, collectible.y, '+' + points);
+
+      gameState.collectibles = gameState.collectibles.filter(c => c.id !== collectible.id);
+      setTimeout(() => el.remove(), 500);
+    }
+
+    function showScorePopup(x, y, text) {
+      const popup = document.createElement('div');
+      popup.className = 'score-popup';
+      popup.textContent = text;
+      popup.style.left = x + 'px';
+      popup.style.top = y + 'px';
+      canvas.appendChild(popup);
+      setTimeout(() => popup.remove(), 1000);
+    }
+
+    function endGame(won) {
+      gameState.gameOver = true;
+      
+      let bonusScore = 0;
+      if (won) {
+        bonusScore = gameState.timer * 10;
+        gameState.score += bonusScore;
+      }
+
+      if (gameState.score > gameState.topScore) {
+        gameState.topScore = gameState.score;
+        localStorage.setItem('cozyQuestTopScore', gameState.topScore);
+        topScoreDisplay.textContent = gameState.topScore;
+      }
+
+      const modal = document.createElement('div');
+      modal.className = 'modal';
+      modal.innerHTML = `
+        <h2>${won ? '🎉 Level Complete!' : '⏰ Time\'s Up!'}</h2>
+        <p>Score: ${gameState.score}</p>
+        ${won ? `<p>Time Bonus: +${bonusScore}</p>` : ''}
+        <p>Bones Collected: ${gameState.bonesCollected}/${gameState.bonesRequired}</p>
+        <p>🏆 Top Score: ${gameState.topScore}</p>
+        <button onclick="location.reload()">Play Again</button>
+      `;
+      canvas.appendChild(modal);
+    }
+
+    // Event listeners
+    document.addEventListener('keydown', (e) => {
+      gameState.keys[e.key] = true;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      gameState.keys[e.key] = false;
+    });
+
+    // Start game
+    init();
+  </script>
+</body>
+</html>
